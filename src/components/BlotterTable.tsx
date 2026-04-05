@@ -30,6 +30,12 @@ export function BlotterTable() {
       {/* header */}
       <div
         style={{
+          position: "sticky",
+          top: 0,
+          zIndex: 10,
+
+          background: "white",
+
           display: "grid",
           gridTemplateColumns: "200px 100px 120px 120px 100px",
           padding: 8,
