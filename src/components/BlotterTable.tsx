@@ -1,9 +1,10 @@
-import { useRef, useMemo } from "react";
+import { useRef, useMemo, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useBlotterStore } from "../store/bottlerStore";
 import { flattenOrders } from "../data/flattenOrders";
 
 export function BlotterTable() {
+  const [widths, setWidths] = useState([200, 100, 120, 120, 100]);
   const parentRef = useRef<HTMLDivElement>(null);
 
   const orders = useBlotterStore((s) => s.orders);
@@ -13,10 +14,32 @@ export function BlotterTable() {
   const expanded = useBlotterStore((s) => s.expanded);
   const toggleExpanded = useBlotterStore((s) => s.toggleExpanded);
 
-  const rows = useMemo(
-    () => flattenOrders(orders, expanded),
-    [orders, expanded],
-  );
+  const sortKey = useBlotterStore((s) => s.sortKey);
+  const sortDir = useBlotterStore((s) => s.sortDir);
+  const setSort = useBlotterStore((s) => s.setSort);
+
+  const rows = useMemo(() => {
+    const r = flattenOrders(orders, expanded);
+
+    if (!sortKey) return r;
+
+    return [...r].sort((a, b) => {
+      let av: number | string = 0;
+      let bv: number | string = 0;
+
+      if (sortKey === "fill") {
+        av = a.quantity === 0 ? 0 : a.doneQty / a.quantity;
+        bv = b.quantity === 0 ? 0 : b.doneQty / b.quantity;
+      } else {
+        av = a[sortKey];
+        bv = b[sortKey];
+      }
+
+      if (av < bv) return sortDir === "asc" ? -1 : 1;
+      if (av > bv) return sortDir === "asc" ? 1 : -1;
+      return 0;
+    });
+  }, [orders, expanded, sortKey, sortDir]);
 
   const virtualizer = useVirtualizer({
     count: rows.length,
@@ -25,31 +48,97 @@ export function BlotterTable() {
     overscan: 10,
   });
 
+  const startResize = (index: number, startX: number) => {
+    const startWidth = widths[index];
+
+    const onMove = (e: MouseEvent) => {
+      const delta = e.clientX - startX;
+
+      setWidths((w) => {
+        const next = [...w];
+        next[index] = Math.max(60, startWidth + delta);
+        return next;
+      });
+    };
+
+    const onUp = () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  };
+
   return (
     <div>
-      {/* header */}
+      {/* HEADER */}
       <div
         style={{
           position: "sticky",
           top: 0,
           zIndex: 10,
-
           background: "white",
-
           display: "grid",
-          gridTemplateColumns: "200px 100px 120px 120px 100px",
+          gridTemplateColumns: widths.map((w) => `${w}px`).join(" "),
           padding: 8,
           fontWeight: 700,
           borderBottom: "2px solid #ccc",
         }}
       >
-        <div>Symbol</div>
-        <div>Side</div>
-        <div>Quantity</div>
-        <div>Done</div>
-        <div>Fill %</div>
+        {/* Symbol */}
+        <div style={{ position: "relative" }} onClick={() => setSort("symbol")}>
+          Symbol {sortKey === "symbol" && (sortDir === "asc" ? "↑" : "↓")}
+          <div
+            onMouseDown={(e) => startResize(0, e.clientX)}
+            style={resizeHandle}
+          />
+        </div>
+
+        {/* Side */}
+        <div style={{ position: "relative" }}>
+          Side
+          <div
+            onMouseDown={(e) => startResize(1, e.clientX)}
+            style={resizeHandle}
+          />
+        </div>
+
+        {/* Quantity */}
+        <div
+          style={{ position: "relative" }}
+          onClick={() => setSort("quantity")}
+        >
+          Quantity {sortKey === "quantity" && (sortDir === "asc" ? "↑" : "↓")}
+          <div
+            onMouseDown={(e) => startResize(2, e.clientX)}
+            style={resizeHandle}
+          />
+        </div>
+
+        {/* Done */}
+        <div
+          style={{ position: "relative" }}
+          onClick={() => setSort("doneQty")}
+        >
+          Done {sortKey === "doneQty" && (sortDir === "asc" ? "↑" : "↓")}
+          <div
+            onMouseDown={(e) => startResize(3, e.clientX)}
+            style={resizeHandle}
+          />
+        </div>
+
+        {/* Fill */}
+        <div style={{ position: "relative" }} onClick={() => setSort("fill")}>
+          Fill % {sortKey === "fill" && (sortDir === "asc" ? "↑" : "↓")}
+          <div
+            onMouseDown={(e) => startResize(4, e.clientX)}
+            style={resizeHandle}
+          />
+        </div>
       </div>
 
+      {/* BODY */}
       <div
         ref={parentRef}
         style={{
@@ -78,7 +167,10 @@ export function BlotterTable() {
                 key={row.id}
                 onClick={() => {
                   setSelected(row.id);
-                  toggleExpanded(row.id);
+
+                  if (row.type === "client" || row.type === "algo") {
+                    toggleExpanded(row.id);
+                  }
                 }}
                 style={{
                   position: "absolute",
@@ -89,9 +181,9 @@ export function BlotterTable() {
                   transform: `translateY(${virtualRow.start}px)`,
 
                   display: "grid",
-                  gridTemplateColumns: "200px 100px 120px 120px 100px",
-                  alignItems: "center",
+                  gridTemplateColumns: widths.map((w) => `${w}px`).join(" "),
 
+                  alignItems: "center",
                   padding: 8,
                   paddingLeft: row.depth * 20 + 8,
 
@@ -103,7 +195,6 @@ export function BlotterTable() {
                 }}
               >
                 <div>
-                  {row.depth > 0 && " ".repeat(row.depth * 2)}
                   {row.type !== "market" && (
                     <span style={{ marginRight: 6 }}>
                       {isExpanded ? "▼" : "▶"}
@@ -124,3 +215,13 @@ export function BlotterTable() {
     </div>
   );
 }
+
+const resizeHandle = {
+  position: "absolute" as const,
+  right: -2,
+  top: 0,
+  bottom: 0,
+  width: 6,
+  cursor: "col-resize",
+  zIndex: 20
+};
