@@ -33,17 +33,27 @@ export function generateOrders(count = 50): ClientOrder[] {
         state: faker.helpers.arrayElement(states)
       }))
 
+      const doneQty = faker.number.int({
+        min: 0,
+        max: algoQty
+      })
+
       return {
         id: faker.string.uuid(),
         parentClientId: "",
         algo: "VWAP",
 
         quantity: algoQty,
-        doneQty: 0,
+        doneQty,
 
         marketOrders
       }
     })
+
+    const clientDone = algos.reduce(
+      (sum, algo) => sum + algo.doneQty,
+      0
+    )
 
     return {
       id: faker.string.uuid(),
@@ -52,7 +62,7 @@ export function generateOrders(count = 50): ClientOrder[] {
       side: faker.helpers.arrayElement(sides),
 
       quantity: clientQty,
-      doneQty: 0,
+      doneQty: clientDone,
 
       algos
     }
