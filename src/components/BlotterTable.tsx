@@ -1,41 +1,28 @@
 import { useBlotterStore } from "../store/bottlerStore"
+import { flattenOrders } from "../data/flattenOrders"
 
 export function BlotterTable() {
   const orders = useBlotterStore((s) => s.orders)
-  const setSelected = useBlotterStore((s) => s.setSelected)
   const selected = useBlotterStore((s) => s.selectedId)
+  const setSelected = useBlotterStore((s) => s.setSelected)
+
+  const rows = flattenOrders(orders)
 
   return (
     <div>
-      {orders.map((client) => (
-        <div key={client.id}>
-          
-          <div
-            onClick={() => setSelected(client.id)}
-            style={{
-              padding: 8,
-              background: selected === client.id ? "#eee" : "white",
-              borderBottom: "1px solid #ddd",
-              fontWeight: 600
-            }}
-          >
-            {client.symbol} {client.side} {client.quantity}
-          </div>
-
-          {client.algos.map((algo) => (
-            <div
-              key={algo.id}
-              onClick={() => setSelected(algo.id)}
-              style={{
-                padding: 8,
-                paddingLeft: 24,
-                background: selected === algo.id ? "#f5f5f5" : "white",
-                borderBottom: "1px solid #eee"
-              }}
-            >
-              {algo.algo} {algo.quantity}
-            </div>
-          ))}
+      {rows.map((row) => (
+        <div
+          key={row.id}
+          onClick={() => setSelected(row.id)}
+          style={{
+            padding: 8,
+            paddingLeft: row.depth * 20 + 8,
+            background: selected === row.id ? "#eee" : "white",
+            borderBottom: "1px solid #eee",
+            fontWeight: row.type === "client" ? 600 : 400
+          }}
+        >
+          {row.symbol} {row.side} {row.quantity}
         </div>
       ))}
     </div>
