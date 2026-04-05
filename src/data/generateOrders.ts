@@ -1,5 +1,5 @@
 import { faker } from "@faker-js/faker"
-import type { ClientOrder } from "../types/order"
+import type { ClientOrder } from "../types/orders"
 
 const symbols = ["RELIANCE", "TCS", "INFY"] as const
 const sides = ["BUY", "SELL", "SHORT"] as const
