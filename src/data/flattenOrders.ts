@@ -2,7 +2,8 @@ import type { ClientOrder } from "../types/orders"
 import type { BlotterRow } from "../types/blotterRow"
 
 export function flattenOrders(
-  orders: ClientOrder[]
+  orders: ClientOrder[],
+  expanded: Record<string, boolean>
 ): BlotterRow[] {
 
   const rows: BlotterRow[] = []
@@ -22,7 +23,11 @@ export function flattenOrders(
       depth: 0
     })
 
+    // stop if client collapsed
+    if (!expanded[client.id]) return
+
     client.algos.forEach((algo) => {
+
       rows.push({
         id: algo.id,
         type: "algo",
@@ -37,7 +42,29 @@ export function flattenOrders(
 
         depth: 1
       })
+
+      // stop if algo collapsed
+      if (!expanded[algo.id]) return
+
+      algo.marketOrders.forEach((mo) => {
+        rows.push({
+          id: mo.id,
+          type: "market",
+
+          parentId: algo.id,
+
+          symbol: mo.symbol,
+          side: mo.side,
+
+          quantity: mo.quantity,
+          doneQty: mo.quantity, // market orders assumed filled
+
+          depth: 2
+        })
+      })
+
     })
+
   })
 
   return rows

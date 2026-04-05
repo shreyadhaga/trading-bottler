@@ -1,7 +1,17 @@
+import { useEffect } from "react"
 import { BlotterTable } from "./components/BlotterTable"
 import { MarketOrdersTable } from "./components/MarketOrdersTable"
+import { generateOrders } from "./data/generateOrders"
+import { useBlotterStore } from "./store/bottlerStore"
 
 function App() {
+  const setOrders = useBlotterStore((s) => s.setOrders)
+
+  useEffect(() => {
+    const data = generateOrders(200)
+    setOrders(data)
+  }, [setOrders])
+
   return (
     <div
       style={{

@@ -1,4 +1,4 @@
-export type RowType = "client" | "algo"
+export type RowType = "client" | "algo" | "market"
 
 export interface BlotterRow {
   id: string
